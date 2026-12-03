@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MBSE Portal — 구성 시안 (예시 데이터)</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="prototype.css">
+</head>
+<body data-variant="a" data-tab="overview">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <h1>MBSE Portal <span class="proto-badge">구성 시안</span></h1>
+    </div>
+    <div class="source" id="source">예시 데이터를 불러오는 중입니다</div>
+  </header>
+
+  <div class="proto-bar">
+    <div class="proto-title">
+      구성 협의용 예시 화면 <span class="proto-badge example">예시 데이터</span>
+    </div>
+    <div class="proto-switch" role="group" aria-label="레이아웃 시안 선택">
+      <button type="button" data-variant-btn="a" class="active" aria-pressed="true">A 대시보드 우선</button>
+      <button type="button" data-variant-btn="b" aria-pressed="false">B 탐색 우선</button>
+      <button type="button" data-variant-btn="c" aria-pressed="false">C 탭형</button>
+    </div>
+  </div>
+
+  <div class="proto-note" id="proto-note"></div>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="화면 구분" hidden>
+    <button type="button" data-tab-btn="overview" class="active" role="tab" aria-selected="true">개요</button>
+    <button type="button" data-tab-btn="traceability" role="tab" aria-selected="false">추적성</button>
+    <button type="button" data-tab-btn="workspace" role="tab" aria-selected="false">모델 탐색</button>
+  </nav>
+
+  <main class="proto-main">
+    <section class="proto-section" id="sec-overview" aria-label="모델 요약">
+      <div class="overview-head">
+        <h2>모델 요약</h2>
+        <p class="hint">유형을 누르면 해당 요소 목록을 볼 수 있습니다.</p>
+      </div>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <section class="proto-section" id="sec-traceability" aria-label="추적성 지표">
+      <div class="overview-head">
+        <h2>추적성 지표</h2>
+        <p class="hint">요구사항이 Satisfy(기능 할당)와 Verify(검증) 관계로 연결되었는지 보여줍니다.</p>
+      </div>
+      <div class="cards kpi" id="metric-kpis"></div>
+      <div class="table-wrap">
+        <table class="metrics-table">
+          <caption>연결이 빠진 요구사항</caption>
+          <thead>
+            <tr><th>요구사항</th><th>누락</th></tr>
+          </thead>
+          <tbody id="unlinked"></tbody>
+        </table>
+      </div>
+      <p class="proto-tbd" id="tbd"></p>
+    </section>
+
+    <section class="proto-section" id="sec-workspace" aria-label="모델 탐색">
+      <div class="workspace">
+        <div class="panel tree-panel">
+          <div class="panel-head">
+            <h2>모델 트리</h2>
+            <div class="search">
+              <input id="search" type="search" placeholder="이름으로 찾기" autocomplete="off">
+              <button id="clear" class="ghost" type="button" hidden>지우기</button>
+            </div>
+            <div class="filter" id="filter" hidden></div>
+          </div>
+          <div class="panel-body">
+            <ul class="results" id="results" hidden></ul>
+            <ul class="tree" id="tree" role="tree"></ul>
+          </div>
+        </div>
+
+        <div class="panel detail-panel">
+          <div class="panel-head"><h2>요소 정보</h2></div>
+          <div class="panel-body" id="detail">
+            <p class="empty">트리에서 요소를 선택하세요.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="proto-foot">
+    이 화면은 구성 협의를 위해 데모 데이터를 내장한 예시입니다. 실제 포털은 수집기 실행 후
+    <code>data/latest</code>의 최신 데이터를 표시합니다.
+  </footer>
+
+  <script src="prototype-data.js"></script>
+  <script src="prototype.js"></script>
+</body>
+</html>

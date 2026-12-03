@@ -1,0 +1,157 @@
+/* MBSE Portal 구성 시안 전용 스타일
+ * style.css의 색/컴포넌트를 그대로 쓰고, 시안별 레이아웃만 덧붙입니다.
+ */
+
+.proto-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  vertical-align: middle;
+}
+.proto-badge.example { color: var(--t-req); background: var(--t-req-bg); }
+
+.proto-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 24px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.proto-title { font-size: 13px; font-weight: 600; }
+
+.proto-switch { display: flex; gap: 6px; flex-wrap: wrap; }
+.proto-switch button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.proto-switch button:hover { border-color: var(--accent); }
+.proto-switch button.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+.proto-note {
+  margin: 12px 24px 0;
+  padding: 12px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+}
+.proto-note h2 { margin: 0 0 4px; font-size: 14px; }
+.proto-note p { margin: 0; color: var(--muted); font-size: 13px; }
+.proto-note ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+.proto-note .proto-question { margin-top: 8px; color: var(--text); font-weight: 600; }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 24px;
+  margin-top: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs[hidden] { display: none; }
+.tabs button {
+  font: inherit;
+  font-size: 13px;
+  padding: 8px 14px;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.tabs button:hover { color: var(--text); }
+.tabs button.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.proto-main {
+  padding: 16px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.proto-section { min-width: 0; }
+.proto-tbd { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+
+.proto-foot {
+  padding: 0 24px 24px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.proto-foot code { font-family: var(--mono); }
+
+/* ---------------------------------------------------------------- 시안 A */
+/* 대시보드 우선: 요약과 지표를 위에 나란히, 모델 탐색은 아래 전체 폭 */
+@media (min-width: 1100px) {
+  body[data-variant="a"] .proto-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-areas:
+      "overview traceability"
+      "workspace workspace";
+    align-items: start;
+  }
+  body[data-variant="a"] #sec-overview { grid-area: overview; }
+  body[data-variant="a"] #sec-traceability { grid-area: traceability; }
+  body[data-variant="a"] #sec-workspace { grid-area: workspace; }
+}
+
+/* ---------------------------------------------------------------- 시안 B */
+/* 탐색 우선: 모델 탐색을 왼쪽에 크게, 지표는 오른쪽 보조 패널 */
+@media (min-width: 1000px) {
+  body[data-variant="b"] .proto-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-areas:
+      "workspace overview"
+      "workspace traceability";
+    align-items: start;
+  }
+  body[data-variant="b"] #sec-workspace { grid-area: workspace; }
+  body[data-variant="b"] #sec-overview { grid-area: overview; }
+  body[data-variant="b"] #sec-traceability { grid-area: traceability; }
+  body[data-variant="b"] #sec-overview .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body[data-variant="b"] .workspace { min-height: 640px; }
+  body[data-variant="b"] .metrics-table th,
+  body[data-variant="b"] .metrics-table td { padding: 6px 8px; }
+}
+
+@media (max-width: 999px) {
+  body[data-variant="b"] #sec-workspace { order: -1; }
+}
+
+/* ---------------------------------------------------------------- 시안 C */
+/* 탭형: 선택한 탭의 섹션만 표시 */
+body[data-variant="c"] .proto-section { display: none; }
+body[data-variant="c"][data-tab="overview"] #sec-overview,
+body[data-variant="c"][data-tab="traceability"] #sec-traceability,
+body[data-variant="c"][data-tab="workspace"] #sec-workspace { display: block; }
+
+/* ---------------------------------------------------------------- 좁은 화면 */
+@media (max-width: 640px) {
+  .proto-bar, .proto-main, .proto-foot { padding-left: 14px; padding-right: 14px; }
+  .proto-note, .tabs { margin-left: 14px; margin-right: 14px; }
+  .tabs { padding-left: 0; padding-right: 0; }
+}
