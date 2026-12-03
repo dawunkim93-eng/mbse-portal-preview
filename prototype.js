@@ -12,13 +12,13 @@
 
   const VARIANTS = {
     a: {
-      title: "A. 대시보드 우선",
-      summary: "요약 숫자와 추적성 지표를 먼저 보여주고, 모델 탐색은 아래에 둡니다.",
+      title: "A. MBSE 대시보드",
+      summary: "Tabler 스타일의 앱 셸에 Innoslate식 MBSE 위젯을 배치한 구성입니다.",
       points: [
-        "PM·경영진이 현황을 빠르게 파악하기 좋습니다.",
-        "모델을 자주 찾아보는 사용자는 아래로 스크롤해야 합니다.",
+        "좌측 내비게이션으로 프로젝트 현황, 모델 맵, 요구사항·검증 상태를 오갑니다.",
+        "화면 밀도가 높아 처음 보는 사용자는 학습이 필요합니다.",
       ],
-      questions: ["첫 화면에서 숫자와 트리 중 무엇이 먼저 보여야 하나요?"],
+      questions: ["첫 화면에서 모델 맵과 지표의 비중을 어떻게 가져갈까요?"],
     },
     b: {
       title: "B. 탐색 우선",
@@ -38,6 +38,24 @@
       ],
       questions: ["탭 이름과 순서가 실제 업무 흐름과 맞나요?"],
     },
+  };
+
+  const NAV_ITEMS = [
+    { id: "sec-overview", label: "대시보드", icon: "grid" },
+    { id: "sec-model", label: "모델 맵", icon: "map" },
+    { id: "sec-requirements", label: "요구사항", icon: "list" },
+    { id: "sec-architecture", label: "아키텍처", icon: "blocks" },
+    { id: "sec-traceability", label: "추적성", icon: "link" },
+    { id: "sec-workspace", label: "모델 트리", icon: "tree" },
+  ];
+
+  const ICONS = {
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    map: '<circle cx="5" cy="12" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 12h5l5-6M12 12l5 6"/>',
+    list: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+    blocks: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/><path d="M11 7h4a2 2 0 0 1 2 2v4"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/>',
+    tree: '<path d="M6 4v16M6 8h6M6 16h6"/><rect x="12" y="5" width="8" height="6" rx="1"/><rect x="12" y="13" width="8" height="6" rx="1"/>',
   };
 
   const state = {
@@ -112,10 +130,49 @@
     return path;
   }
 
+  function nodesOfType(type) {
+    return Object.entries(state.nodes)
+      .filter(([, node]) => node.t === type)
+      .map(([id, node]) => ({ ...node, id }))
+      .sort((a, b) => (a.n || "").localeCompare(b.n || "", "ko"));
+  }
+
+  function portsOf(block) {
+    return (block.c || [])
+      .map((id) => state.nodes[id])
+      .filter((node) => node && node.t === "Port");
+  }
+
+  function statusSets() {
+    const metrics = DATA.metrics || {};
+    const req = metrics.requirements || {};
+    return {
+      unsatisfied: new Set((req.unsatisfied || []).map((item) => item.id)),
+      unverified: new Set((req.unverified || []).map((item) => item.id)),
+      tbd: new Set(((metrics.tbd || {}).items || []).map((item) => item.id)),
+    };
+  }
+
+  function statusChip(label, kind) {
+    return el("span", { class: "status-chip " + kind }, label);
+  }
+
+  function navIcon(name) {
+    const span = el("span", { class: "nav-icon", "aria-hidden": "true" });
+    span.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" '
+      + 'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+      + 'stroke-linejoin="round">' + (ICONS[name] || "") + "</svg>";
+    return span;
+  }
+
   function goToNode(id) {
     if (!id || !state.nodes[id]) return;
     if (state.variant === "c") setTab("workspace");
     select(id);
+    if (state.variant !== "c") {
+      const workspace = $("sec-workspace");
+      if (workspace) workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   /* ---------------------------------------------------------------- 상단 */
@@ -202,6 +259,104 @@
     } else {
       $("tbd").textContent = "TBD/TBR 표시가 없습니다.";
     }
+  }
+
+  /* ---------------------------------------------------------------- 모델 맵 */
+  function mapItem(text, sub) {
+    return el("li", { class: "map-item" }, text, sub ? el("small", null, sub) : null);
+  }
+
+  function renderModelMap() {
+    const requirements = nodesOfType("Requirement");
+    const blocks = nodesOfType("Block");
+    const tests = nodesOfType("TestCase");
+    const metrics = DATA.metrics || {};
+    const byKind = (metrics.relations && metrics.relations.by_kind) || {};
+    const { tbd } = statusSets();
+    const portCount = blocks.reduce((sum, block) => sum + portsOf(block).length, 0);
+
+    const reqItems = requirements.map((req) => mapItem(
+      req.n || req.id,
+      tbd.has(req.id) ? "TBD/TBR 표시" : null
+    ));
+    const blockItems = blocks.map((block) => {
+      const ports = portsOf(block);
+      return el("li", { class: "map-item" },
+        block.n || block.id,
+        ports.length
+          ? el("div", { class: "map-ports" },
+            ports.map((port) => el("span", { class: "map-port" }, port.n || "Port")))
+          : el("small", null, "Port 없음")
+      );
+    });
+    const testItems = tests.map((test) => mapItem(test.n || test.id));
+
+    $("model-map").replaceChildren(
+      el("div", { class: "map-col" },
+        el("div", { class: "map-col-head" },
+          el("span", { class: "map-col-title" }, "요구사항"),
+          el("span", { class: "map-col-count" }, String(requirements.length))),
+        el("ul", { class: "map-list" },
+          reqItems.length ? reqItems : el("li", { class: "map-empty" }, "없음"))),
+      el("div", { class: "map-link" },
+        el("span", { class: "arrow" }, "→"),
+        el("span", { class: "label" }, `Satisfy ${byKind.satisfy || 0}`)),
+      el("div", { class: "map-col" },
+        el("div", { class: "map-col-head" },
+          el("span", { class: "map-col-title" }, "아키텍처"),
+          el("span", { class: "map-col-count" }, `${blocks.length} Block · ${portCount} Port`)),
+        el("ul", { class: "map-list" },
+          blockItems.length ? blockItems : el("li", { class: "map-empty" }, "없음"))),
+      el("div", { class: "map-link" },
+        el("span", { class: "arrow" }, "←"),
+        el("span", { class: "label" }, `Verify ${byKind.verify || 0}`)),
+      el("div", { class: "map-col" },
+        el("div", { class: "map-col-head" },
+          el("span", { class: "map-col-title" }, "검증"),
+          el("span", { class: "map-col-count" }, String(tests.length))),
+        el("ul", { class: "map-list" },
+          testItems.length ? testItems : el("li", { class: "map-empty" }, "없음")))
+    );
+  }
+
+  /* ---------------------------------------------------------------- 요구사항 표 */
+  function renderRequirements() {
+    const { unsatisfied, unverified, tbd } = statusSets();
+    const requirements = nodesOfType("Requirement");
+    const rows = requirements.map((req) => el("tr", {
+      class: "clickable",
+      onclick: () => goToNode(req.id),
+    },
+      el("td", null, el("span", { class: "badge req" }, "Req"), " ", req.n || req.id),
+      el("td", null, unsatisfied.has(req.id) ? statusChip("누락", "miss") : statusChip("연결", "ok")),
+      el("td", null, unverified.has(req.id) ? statusChip("누락", "miss") : statusChip("연결", "ok")),
+      el("td", null, tbd.has(req.id) ? statusChip("TBD", "tbd") : statusChip("-", "none"))
+    ));
+    $("requirements-body").replaceChildren(
+      ...(rows.length ? rows : [
+        el("tr", null, el("td", { colspan: "4", class: "empty-row" }, "요구사항이 없습니다.")),
+      ])
+    );
+  }
+
+  /* ---------------------------------------------------------------- 아키텍처 */
+  function renderArchitecture() {
+    const blocks = nodesOfType("Block");
+    const cards = blocks.map((block) => {
+      const ports = portsOf(block);
+      return el("div", { class: "arch-card", onclick: () => goToNode(block.id) },
+        el("div", { class: "arch-head" },
+          el("span", { class: "badge block" }, "Block"),
+          el("strong", null, block.n || block.id)),
+        ports.length
+          ? el("div", { class: "arch-ports" },
+            ports.map((port) => el("span", { class: "map-port" }, port.n || "Port")))
+          : el("p", { class: "arch-empty" }, "Port 없음")
+      );
+    });
+    $("architecture").replaceChildren(
+      ...(cards.length ? cards : [el("p", { class: "arch-empty" }, "Block이 없습니다.")])
+    );
   }
 
   /* ---------------------------------------------------------------- 트리 */
@@ -301,6 +456,10 @@
     renderCards();
     renderResults();
     if (state.variant === "c" && type) setTab("workspace");
+    if (state.variant === "a" && type) {
+      const workspace = $("sec-workspace");
+      if (workspace) workspace.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   function renderResults() {
@@ -335,6 +494,82 @@
       : `${total.toLocaleString()}개를 찾았습니다.`;
     list.replaceChildren(el("li", { class: "results-note" }, note), ...items);
     list.hidden = false;
+  }
+
+  /* ---------------------------------------------------------------- 사이드바 */
+  let navLockUntil = 0;
+
+  function renderSidebar() {
+    const nav = $("sidebar-nav");
+    if (!nav) return;
+    nav.replaceChildren(...NAV_ITEMS.map((item, index) => el("button", {
+      type: "button",
+      class: "sidebar-link" + (index === 0 ? " active" : ""),
+      "data-scroll": item.id,
+      onclick: () => scrollToSection(item.id),
+    }, navIcon(item.icon), el("span", null, item.label))));
+    const revision = $("sidebar-revision");
+    if (revision) revision.textContent = "v" + (DATA.summary.revision || "-");
+  }
+
+  function setActiveNav(id) {
+    document.querySelectorAll(".sidebar-link").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.scroll === id);
+    });
+  }
+
+  function scrollToSection(id) {
+    const target = $(id);
+    if (!target) return;
+    navLockUntil = Date.now() + 1200;
+    setActiveNav(id);
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    closeSidebar();
+  }
+
+  function openSidebar() {
+    document.body.classList.add("sidebar-open");
+    const toggle = $("sidebar-toggle");
+    if (toggle) toggle.setAttribute("aria-expanded", "true");
+    const backdrop = $("sidebar-backdrop");
+    if (backdrop) backdrop.hidden = false;
+  }
+
+  function closeSidebar() {
+    document.body.classList.remove("sidebar-open");
+    const toggle = $("sidebar-toggle");
+    if (toggle) toggle.setAttribute("aria-expanded", "false");
+    const backdrop = $("sidebar-backdrop");
+    if (backdrop) backdrop.hidden = true;
+  }
+
+  function setupSidebar() {
+    const toggle = $("sidebar-toggle");
+    const backdrop = $("sidebar-backdrop");
+    if (toggle) {
+      toggle.addEventListener("click", () => {
+        if (document.body.classList.contains("sidebar-open")) closeSidebar();
+        else openSidebar();
+      });
+    }
+    if (backdrop) backdrop.addEventListener("click", closeSidebar);
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeSidebar();
+    });
+  }
+
+  function setupScrollSpy() {
+    if (!("IntersectionObserver" in window)) return;
+    const sections = NAV_ITEMS.map((item) => $(item.id)).filter(Boolean);
+    if (!sections.length) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (state.variant !== "a" || Date.now() < navLockUntil) return;
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible) setActiveNav(visible.target.id);
+    }, { rootMargin: "-18% 0px -80% 0px", threshold: 0 });
+    sections.forEach((section) => observer.observe(section));
   }
 
   /* ---------------------------------------------------------------- 시안 전환 */
@@ -386,6 +621,7 @@
     if (tabs) tabs.hidden = variant !== "c";
     if (variant === "c") setTab(state.tab);
     else document.body.dataset.tab = "";
+    if (variant !== "a") closeSidebar();
     renderNote();
     syncHash();
   }
@@ -413,7 +649,13 @@
   renderSource();
   renderCards();
   renderMetrics();
+  renderModelMap();
+  renderRequirements();
+  renderArchitecture();
   renderTree();
+  renderSidebar();
+  setupSidebar();
+  setupScrollSpy();
   applyHash();
 
   let timer = null;
