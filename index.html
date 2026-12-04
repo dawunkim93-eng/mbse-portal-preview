@@ -28,7 +28,7 @@
       구성 협의용 예시 화면 <span class="proto-badge example">예시 데이터</span>
     </div>
     <div class="proto-switch" role="group" aria-label="레이아웃 시안 선택">
-      <button type="button" data-variant-btn="a" class="active" aria-pressed="true">A MBSE 대시보드</button>
+      <button type="button" data-variant-btn="a" class="active" aria-pressed="true">A Tabler 대시보드</button>
       <button type="button" data-variant-btn="b" aria-pressed="false">B 탐색 우선</button>
       <button type="button" data-variant-btn="c" aria-pressed="false">C 탭형</button>
     </div>
@@ -60,7 +60,121 @@
     <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
 
     <div class="proto-content">
-      <section class="proto-section widget" id="sec-overview" aria-label="모델 요약">
+      <!-- A: Tabler 메인 Dashboard 형태 -->
+      <section class="dash-page" id="sec-dashboard" aria-label="MBSE 대시보드">
+        <div class="page-header">
+          <div class="page-header-main">
+            <div class="page-pretitle">Overview</div>
+            <h1 class="page-title">MBSE Dashboard</h1>
+            <p class="page-desc" id="page-desc"></p>
+          </div>
+          <div class="page-actions">
+            <button type="button" class="btn" data-scroll="sec-workspace">모델 트리</button>
+            <button type="button" class="btn btn-primary" data-scroll="sec-requirements">요구사항</button>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <div class="col-6">
+            <div class="dash-card welcome-card" id="welcome-card"></div>
+          </div>
+          <div class="col-6">
+            <div class="stat-grid" id="dash-stats"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="dash-grid" id="sec-charts" aria-label="추적성 차트">
+        <div class="col-6">
+          <div class="dash-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">추적성 커버리지</h2>
+                <p class="card-subtitle">요구사항의 Satisfy / Verify 연결 비율</p>
+              </div>
+            </div>
+            <div class="card-body" id="coverage-body"></div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="dash-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">모델 구성</h2>
+                <p class="card-subtitle">유형별 요소 수</p>
+              </div>
+            </div>
+            <div class="card-body" id="composition-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="dash-grid" id="sec-model" aria-label="모델 맵">
+        <div class="col-8">
+          <div class="dash-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">모델 맵</h2>
+                <p class="card-subtitle">요구사항 → 아키텍처 → 검증 흐름</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="model-map" id="model-map"></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="dash-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">주의 필요</h2>
+                <p class="card-subtitle">미연결 · TBD/TBR</p>
+              </div>
+            </div>
+            <div class="card-body" id="attention-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="dash-grid" id="sec-requirements" aria-label="요구사항과 아키텍처">
+        <div class="col-8">
+          <div class="dash-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">요구사항 상태</h2>
+                <p class="card-subtitle">Satisfy / Verify / TBD</p>
+              </div>
+              <div class="card-actions">
+                <button type="button" class="btn btn-sm" data-scroll="sec-workspace">트리에서 보기</button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr><th>요구사항</th><th>Satisfy</th><th>Verify</th><th>TBD</th></tr>
+                </thead>
+                <tbody id="requirements-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="dash-card" id="sec-architecture">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">아키텍처</h2>
+                <p class="card-subtitle">Block과 Port</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="architecture-grid" id="architecture"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- B/C 시안용 기존 섹션 -->
+      <section class="proto-section" id="sec-overview" aria-label="모델 요약">
         <div class="overview-head">
           <h2>모델 요약</h2>
           <p class="hint">유형을 누르면 해당 요소 목록을 볼 수 있습니다.</p>
@@ -68,38 +182,7 @@
         <div class="cards" id="cards"></div>
       </section>
 
-      <section class="proto-section widget" id="sec-model" aria-label="모델 맵">
-        <div class="overview-head">
-          <h2>모델 맵</h2>
-          <p class="hint">요구사항 → 아키텍처 → 검증 요소의 연결 흐름입니다.</p>
-        </div>
-        <div class="model-map" id="model-map"></div>
-      </section>
-
-      <section class="proto-section widget" id="sec-requirements" aria-label="요구사항 상태">
-        <div class="overview-head">
-          <h2>요구사항 상태</h2>
-          <p class="hint">요구사항별 Satisfy / Verify / TBD 상태입니다.</p>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr><th>요구사항</th><th>Satisfy</th><th>Verify</th><th>TBD</th></tr>
-            </thead>
-            <tbody id="requirements-body"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="proto-section widget" id="sec-architecture" aria-label="아키텍처">
-        <div class="overview-head">
-          <h2>아키텍처</h2>
-          <p class="hint">논리 아키텍처의 Block과 Port입니다.</p>
-        </div>
-        <div class="architecture-grid" id="architecture"></div>
-      </section>
-
-      <section class="proto-section widget" id="sec-traceability" aria-label="추적성 지표">
+      <section class="proto-section" id="sec-traceability" aria-label="추적성 지표">
         <div class="overview-head">
           <h2>추적성 지표</h2>
           <p class="hint">요구사항이 Satisfy(기능 할당)와 Verify(검증) 관계로 연결되었는지 보여줍니다.</p>
@@ -117,6 +200,7 @@
         <p class="proto-tbd" id="tbd"></p>
       </section>
 
+      <!-- 공통 모델 탐색 -->
       <section class="proto-section" id="sec-workspace" aria-label="모델 탐색">
         <div class="workspace">
           <div class="panel tree-panel">
